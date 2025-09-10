@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tezsim — Loading</title>
+  <meta name="color-scheme" content="dark" />
+  <style>
+    :root{
+      --bg:#000;
+      --red:#e10600;            /* Ferrari red */
+      --red-2:#ff1a1a;          /* hot red */
+      --red-dark:#6c0000;       /* deep red */
+      --accent:#ff3b3b;         /* glow accent */
+      --ring-size: clamp(160px, 32vmin, 420px);
+      --ring-thickness: clamp(10px, 2.2vmin, 22px);
+      --blur: 24px;
+    }
+
+    /* RESET */
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color:#e7e7e7;
+      overflow: hidden;
+    }
+
+    /* BACKGROUND: subtle vignette + animated red wash */
+    .stage{
+      position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+      background:
+        radial-gradient(1200px 600px at 30% 120%, rgba(255,0,0,0.08), transparent 60%),
+        radial-gradient(900px 900px at 70% -20%, rgba(255,0,0,0.06), transparent 60%),
+        radial-gradient(1200px 1400px at 50% 120%, rgba(255,255,255,0.05), transparent 70%),
+        radial-gradient(120vmax 120vmax at 50% 50%, transparent 55%, rgba(0,0,0,0.8) 100%),
+        #000;
+      isolation:isolate;
+    }
+
+    /* Add a subtle moving scanline texture for realism */
+    .texture{
+      position:absolute; inset:0; pointer-events:none; mix-blend-mode:screen; opacity:.05;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255,255,255,.15) 0 1px,
+          rgba(255,255,255,0) 1px 3px
+        );
+      animation: scan 6s linear infinite;
+    }
+    @keyframes scan { to { transform: translateY(6px) } }
+
+    .wrapper{ position:relative; display:grid; place-items:center; gap:clamp(14px,2.6vmin,24px); padding:4vmin; text-align:center }
+
+    /* LOADER RING */
+    .ring{
+      width: var(--ring-size); height: var(--ring-size);
+      border-radius: 50%;
+      position: relative;
+      filter: drop-shadow(0 10px 30px rgba(255, 35, 35, .25));
+    }
+
+    /* Base ring shadow and inner glass */
+    .ring::before,
+    .ring::after{
+      content:""; position:absolute; inset:0; border-radius:50%;
+    }
+    /* Inner soft glow */
+    .ring::before{
+      background: radial-gradient(closest-side, rgba(255,50,50,.18), transparent 70%);
+      filter: blur(8px);
+    }
+    /* Glass highlight */
+    .ring::after{
+      background:
+        radial-gradient(120% 60% at 50% 0%, rgba(255,255,255,.18), rgba(255,255,255,0) 45%),
+        radial-gradient(90% 50% at 50% 100%, rgba(255,255,255,.05), rgba(255,255,255,0) 60%);
+      mix-blend-mode: overlay;
+      pointer-events:none;
+    }
+
+    /* The animated red arc using conic gradient and masking */
+    .sweep{
+      position:absolute; inset:0; border-radius:50%;
+      background:
+        conic-gradient(from 0deg,
+          transparent 0turn .62turn,
+          var(--red) .67turn,
+          var(--red-2) .78turn,
+          transparent .86turn 1turn);
+      -webkit-mask:
+        radial-gradient(calc(var(--ring-size)/2) at 50% 50%, transparent calc(50% - var(--ring-thickness)), #000 calc(50% - var(--ring-thickness) + 1px));
+              mask:
+        radial-gradient(calc(var(--ring-size)/2) at 50% 50%, transparent calc(50% - var(--ring-thickness)), #000 calc(50% - var(--ring-thickness) + 1px));
+      animation: spin 1.8s cubic-bezier(.52,.02,.24,.99) infinite;
+      filter: drop-shadow(0 0 10px rgba(255,0,0,.65)) drop-shadow(0 0 30px rgba(255,0,0,.35));
+    }
+
+    /* Hot tip glow ahead of the arc for extra realism */
+    .hotspot{
+      position:absolute; inset:0; border-radius:50%;
+      --dot: radial-gradient(circle at 50% 50%, var(--accent), rgba(255,0,0,0) 55%);
+      background: var(--dot);
+      background-size: 16% 16%;
+      background-repeat:no-repeat;
+      background-position: 50% 6%;
+      mix-blend-mode: screen; filter: blur(1px);
+      animation: spin 1.8s cubic-bezier(.52,.02,.24,.99) infinite;
+      -webkit-mask:
+        radial-gradient(calc(var(--ring-size)/2) at 50% 50%, transparent calc(50% - var(--ring-thickness)), #000 calc(50% - var(--ring-thickness) + 1px));
+              mask:
+        radial-gradient(calc(var(--ring-size)/2) at 50% 50%, transparent calc(50% - var(--ring-thickness)), #000 calc(50% - var(--ring-thickness) + 1px));
+    }
+
+    @keyframes spin { to { transform: rotate(360deg) } }
+
+    /* Central cap with subtle depth */
+    .core{
+      position:absolute; inset: calc(50% - (var(--ring-size)/2 - var(--ring-thickness) + 2px));
+      border-radius:50%;
+      background:
+        radial-gradient(closest-side, rgba(255,0,0,.08), rgba(255,0,0,0) 60%),
+        radial-gradient(closest-side, #0a0a0a, #020202);
+      box-shadow: inset 0 2px 10px rgba(255,0,0,.08), inset 0 -2px 18px rgba(0,0,0,.9);
+    }
+
+    /* PROGRESS TEXT */
+    .brand{
+      line-height:1;
+      letter-spacing: .08em;
+      font-weight: 700;
+      font-size: clamp(26px, 4.6vmin, 56px);
+      text-transform: uppercase;
+      color:#f4f4f4;
+      position:relative;
+      text-shadow: 0 0 18px rgba(255,0,0,.15), 0 2px 18px rgba(0,0,0,.45);
+    }
+
+    .brand .shine{
+      position:absolute; inset:0; background:
+        linear-gradient(110deg, rgba(255,255,255,0) 20%, rgba(255,255,255,.35) 50%, rgba(255,255,255,0) 80%);
+      mix-blend-mode: overlay; transform: translateX(-120%);
+      animation: sweepShine 3.6s ease-in-out infinite;
+      pointer-events:none;
+    }
+    @keyframes sweepShine { 50%{ transform: translateX(120%) } }
+
+    .meta{
+      font-size: clamp(12px, 1.8vmin, 16px);
+      color: #b7b7b7;
+      letter-spacing:.12em; text-transform: uppercase;
+      display:flex; gap:.8em; justify-content:center; align-items:center;
+    }
+    .dot{ width:.4em; height:.4em; border-radius:50%; background: var(--red); filter: drop-shadow(0 0 4px rgba(255,0,0,.8)); animation: pulse 1.2s ease-in-out infinite }
+    @keyframes pulse { 50%{ transform: scale(1.2); filter: drop-shadow(0 0 8px rgba(255,0,0,.9)) } }
+
+    /* Percentage display */
+    .percent{ font-variant-numeric: tabular-nums; color:#fff }
+
+    /* Accessibility: reduce motion */
+    @media (prefers-reduced-motion: reduce){
+      .sweep, .hotspot{ animation: none }
+      .texture{ animation: none }
+      .brand .shine{ animation: none; opacity:.25 }
+      .dot{ animation:none }
+    }
+
+    /* Small footer note (optional) */
+    .footer{
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color:#8a8a8a; opacity:.8; letter-spacing:.08em; text-transform:uppercase
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" role="presentation">
+    <div class="texture" aria-hidden="true"></div>
+
+    <div class="wrapper" aria-live="polite">
+      <div class="ring" aria-hidden="true">
+        <div class="sweep"></div>
+        <div class="hotspot"></div>
+        <div class="core"></div>
+      </div>
+
+      <div class="brand" aria-label="Tezsim loading">
+        Tezsim
+        <span class="shine" aria-hidden="true"></span>
+      </div>
+
+      <div class="meta">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Nahráva sa</span>
+        <span class="percent" id="percent">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Simulated loading percentage with an easing curve for realism
+    (function(){
+      const out = document.getElementById('percent');
+      const start = performance.now();
+      const duration = 4800; // total simulated load time in ms
+
+      function easeOutQuint(t){ return 1 - Math.pow(1 - t, 5) }
+      function tick(now){
+        const elapsed = Math.min(now - start, duration);
+        const t = easeOutQuint(elapsed / duration);
+        const pct = Math.round(t * 100);
+        out.textContent = pct + '%';
+        if(elapsed < duration){ requestAnimationFrame(tick); }
+      }
+      requestAnimationFrame(tick);
+
+      // Optional: add a slight parallax tilt to the ring based on pointer
+      const ring = document.querySelector('.ring');
+      let bounds;
+      function updateBounds(){ bounds = ring.getBoundingClientRect(); }
+      window.addEventListener('resize', updateBounds, { passive:true });
+      updateBounds();
+
+      function tilt(e){
+        const x = (e.clientX ?? (e.touches && e.touches[0].clientX)) - bounds.left;
+        const y = (e.clientY ?? (e.touches && e.touches[0].clientY)) - bounds.top;
+        const rx = ((y / bounds.height) - .5) * -6; // rotateX
+        const ry = ((x / bounds.width) - .5) * 6;  // rotateY
+        ring.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+      }
+      window.addEventListener('pointermove', tilt, { passive:true });
+      window.addEventListener('touchmove', tilt, { passive:true });
+
+      // Redirect after 3 seconds
+      setTimeout(() => {
+        window.location.href = "https://sites.google.com/view/tezsim/domov/";
+      }, 3000);
+    })();
+  </script>
+
+  <noscript>
+    <style>.sweep,.hotspot,.texture{display:none}</style>
+    <meta http-equiv="refresh" content="3;url=https://sites.google.com/view/tezsim/domov/" />
+  </noscript>
+
+  <div class="footer" aria-hidden="true">© Tezsim • Loading UI</div>
+</body>
+</html>
